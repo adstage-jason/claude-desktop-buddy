@@ -22,10 +22,12 @@ waiting, and lets you approve or deny right from the device.
 
 ## Hardware
 
-The firmware targets ESP32 with the Arduino framework. As written, it
-depends on the M5StickCPlus library for its display, IMU, and button
-drivers—so you'll need that board, or a fork that swaps those drivers for
-your own pin layout.
+The firmware targets the **M5Stack StopWatch** (ESP32-S3, 1.75" 466×466 round
+AMOLED touchscreen) with the Arduino framework and the **M5Unified** library.
+M5Unified brings up the display, CST820 touch, BMI270 IMU, RX8130CE RTC,
+ES8311 speaker, vibration motor, and power management automatically, so no
+board-specific driver work is needed. (The original M5StickC Plus build lives
+in the git history.)
 
 ## Flashing
 
@@ -43,8 +45,8 @@ If you're starting from a previously-flashed device, wipe it first:
 pio run -t erase && pio run -t upload
 ```
 
-Once running, you can also wipe everything from the device itself: **hold A
-→ settings → reset → factory reset → tap twice**.
+Once running, you can also wipe everything from the device itself: **touch
+and hold → settings → reset → factory reset → tap twice**.
 
 ## Pairing
 
@@ -68,18 +70,23 @@ If discovery isn't finding the stick:
 
 ## Controls
 
-|                         | Normal               | Pet         | Info        | Approval    |
-| ----------------------- | -------------------- | ----------- | ----------- | ----------- |
-| **A** (front)           | next screen          | next screen | next screen | **approve** |
-| **B** (right)           | scroll transcript    | next page   | next page   | **deny**    |
-| **Hold A**              | menu                 | menu        | menu        | menu        |
-| **Power** (left, short) | toggle screen off    |             |             |             |
-| **Power** (left, ~6s)   | hard power off       |             |             |             |
-| **Shake**               | dizzy                |             |             | —           |
-| **Face-down**           | nap (energy refills) |             |             |             |
+The touchscreen is the primary input; the two buttons mirror it.
+
+|                       | Normal / Watch       | Pet         | Info        | Approval                          |
+| --------------------- | -------------------- | ----------- | ----------- | --------------------------------- |
+| **Tap**               | next screen          | next page   | next page   | top half = approve, bottom = deny |
+| **Tap a menu row**    | select that row      | —           | —           | —                                 |
+| **Touch & hold**      | menu                 | menu        | menu        | —                                 |
+| **Button A**          | next screen          | next screen | next screen | **approve**                       |
+| **Button B**          | scroll / page        | next page   | next page   | **deny**                          |
+| **Power** (short)     | toggle screen off    |             |             |                                   |
+| **Power** (hold)      | power off            |             |             |                                   |
+| **Shake**             | dizzy                |             |             | —                                 |
+| **Face-down**         | nap (energy refills) |             |             |                                   |
 
 The screen auto-powers-off after 30s of no interaction (kept on while an
-approval prompt is up). Any button press wakes it.
+approval prompt is up, or while showing the watch face on external power).
+Any touch or button press wakes it.
 
 ## ASCII pets
 
@@ -94,7 +101,7 @@ character pack folder onto the drop target in the Hardware Buddy window. The
 app streams it over BLE and the stick switches to GIF mode live. **Settings
 → delete char** reverts to ASCII mode.
 
-A character pack is a folder with `manifest.json` and 96px-wide GIFs:
+A character pack is a folder with `manifest.json` and 300px-wide GIFs:
 
 ```json
 {
@@ -122,13 +129,13 @@ State values can be a single filename or an array. Arrays rotate: each
 loop-end advances to the next GIF, useful for an idle activity carousel so
 the home screen doesn't loop one clip forever.
 
-GIFs are 96px wide; height up to ~140px stays on a 135×240 portrait screen.
-Crop tight to the character — transparent margins waste screen and shrink
-the sprite. `tools/prep_character.py` handles the resize: feed it source
-GIFs at any sizes and it produces a 96px-wide set where the character is the
-same scale in every state.
+GIFs are 300px wide and center on the 466×466 round screen. Crop tight to the
+character — transparent margins waste screen and shrink the sprite.
+`tools/prep_character.py` handles the resize: feed it source GIFs at any sizes
+and it produces a 300px-wide set where the character is the same scale in
+every state.
 
-The whole folder must fit under 1.8MB —
+The whole folder must fit under ~8MB (the 16MB flash leaves plenty of room) —
 `gifsicle --lossy=80 -O3 --colors 64` typically cuts 40–60%.
 
 See `characters/bufo/` for a working example.
@@ -144,7 +151,7 @@ If you're iterating on a character and would rather skip the BLE round-trip,
 | `sleep`     | bridge not connected        | eyes closed, slow breathing |
 | `idle`      | connected, nothing urgent   | blinking, looking around    |
 | `busy`      | sessions actively running   | sweating, working           |
-| `attention` | approval pending            | alert, **LED blinks**       |
+| `attention` | approval pending            | alert, **buzzes**           |
 | `celebrate` | level up (every 50K tokens) | confetti, bouncing          |
 | `dizzy`     | you shook the stick         | spiral eyes, wobbling       |
 | `heart`     | approved in under 5s        | floating hearts             |

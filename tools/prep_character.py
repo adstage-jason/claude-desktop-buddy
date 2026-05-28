@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
-Prep a character pack: downscale GIFs to 96px with a CONSISTENT crop
+Prep a character pack: downscale GIFs to 300px with a CONSISTENT crop
 across all states, so the character is the same size in every animation.
+Sized for the M5Stack StopWatch's 466px round screen (the pet centers on it;
+peek mode renders it at half scale on the INFO/PET pages).
 Writes to characters/<name>/ ready to drag onto the Hardware Buddy window.
 
 Usage:
@@ -11,7 +13,7 @@ import json, sys, shutil, tempfile, zipfile
 from pathlib import Path
 from PIL import Image, ImageSequence
 
-TARGET_W = 96
+TARGET_W = 300
 REF_W    = 1000   # normalize to this before computing the cross-state bbox
 PROJECT  = Path(__file__).resolve().parent.parent
 OUT_ROOT = PROJECT / "characters"
@@ -109,7 +111,7 @@ def install(src: Path) -> None:
         "states": device_states,
     }, indent=2))
 
-    cap_kb = 1800
+    cap_kb = 8000
     print(f"\nwrote {name}: {total:,} bytes -> {out}")
     if total > cap_kb * 1024:
         print(f"  warning: over {cap_kb}KB — desktop install will reject it")
