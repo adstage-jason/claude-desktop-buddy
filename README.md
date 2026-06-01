@@ -66,7 +66,7 @@ Once paired, the bridge auto-reconnects whenever both sides are awake.
 
 If discovery isn't finding the device:
 
-- Make sure it's awake (any button press)
+- Make sure it's awake (tap the screen or press any button)
 - Check the device's settings menu → bluetooth is on
 
 ## Controls
