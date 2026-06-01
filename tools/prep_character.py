@@ -111,7 +111,7 @@ def install(src: Path) -> None:
         "states": device_states,
     }, indent=2))
 
-    cap_kb = 8000
+    cap_kb = 1800   # matches the desktop transport limit (REFERENCE.md)
     print(f"\nwrote {name}: {total:,} bytes -> {out}")
     if total > cap_kb * 1024:
         print(f"  warning: over {cap_kb}KB — desktop install will reject it")

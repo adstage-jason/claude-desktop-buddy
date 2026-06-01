@@ -64,10 +64,10 @@ first connect; grant it.
 
 Once paired, the bridge auto-reconnects whenever both sides are awake.
 
-If discovery isn't finding the stick:
+If discovery isn't finding the device:
 
 - Make sure it's awake (any button press)
-- Check the stick's settings menu → bluetooth is on
+- Check the device's settings menu → bluetooth is on
 
 ## Controls
 
@@ -99,7 +99,7 @@ Choice persists to NVS.
 
 If you want a custom GIF character instead of an ASCII buddy, drag a
 character pack folder onto the drop target in the Hardware Buddy window. The
-app streams it over BLE and the stick switches to GIF mode live. **Settings
+app streams it over BLE and the device switches to GIF mode live. **Settings
 → delete char** reverts to ASCII mode.
 
 A character pack is a folder with `manifest.json` and 300px-wide GIFs:
@@ -136,8 +136,10 @@ character — transparent margins waste screen and shrink the sprite.
 and it produces a 300px-wide set where the character is the same scale in
 every state.
 
-The whole folder must fit under ~8MB (the 16MB flash leaves plenty of room) —
-`gifsicle --lossy=80 -O3 --colors 64` typically cuts 40–60%.
+The whole folder must fit under 1.8MB — that's the desktop-side transport
+limit documented in [REFERENCE.md](REFERENCE.md). (The 16MB flash has plenty
+of headroom if that limit is ever raised.) `gifsicle --lossy=80 -O3 --colors 64`
+typically cuts 40–60%.
 
 See `characters/bufo/` for a working example.
 
@@ -154,7 +156,7 @@ If you're iterating on a character and would rather skip the BLE round-trip,
 | `busy`      | sessions actively running   | sweating, working           |
 | `attention` | approval pending            | alert, **buzzes**           |
 | `celebrate` | level up (every 50K tokens) | confetti, bouncing          |
-| `dizzy`     | you shook the stick         | spiral eyes, wobbling       |
+| `dizzy`     | you shook the device         | spiral eyes, wobbling       |
 | `heart`     | approved in under 5s        | floating hearts             |
 
 ## Project layout
