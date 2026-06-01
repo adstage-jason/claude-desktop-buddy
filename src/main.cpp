@@ -144,6 +144,15 @@ void applyDisplayMode() {
   characterInvalidate();  // redraws character on next tick (text mode path)
 }
 
+// Force the active renderer (GIF or ASCII buddy) to repaint on its next
+// tick. Use after closing an overlay (menu / settings / reset) so its
+// pixels don't linger until the next gated buddy frame —
+// characterInvalidate() is a no-op in ASCII-only installs.
+static void renderInvalidate() {
+  characterInvalidate();
+  buddyInvalidate();
+}
+
 const char* menuItems[] = { "settings", "turn off", "help", "about", "demo", "close" };
 const uint8_t MENU_N = 6;
 
@@ -179,7 +188,7 @@ static void applySetting(uint8_t idx) {
     case 5: s.hud = !s.hud; break;     // transcript strip
     case 6: nextPet(); return;
     case 7: resetOpen = true; resetSel = 0; resetConfirmIdx = 0xFF; return;
-    case 8: settingsOpen = false; characterInvalidate(); return;
+    case 8: settingsOpen = false; renderInvalidate(); return;
   }
   settingsSave();
 }
@@ -190,7 +199,7 @@ static void applyReset(uint8_t idx) {
   uint32_t now = millis();
   bool armed = (resetConfirmIdx == idx) && (int32_t)(now - resetConfirmUntil) < 0;
 
-  if (idx == 2) { resetOpen = false; return; }
+  if (idx == 2) { resetOpen = false; renderInvalidate(); return; }
 
   if (!armed) {
     resetConfirmIdx = idx;
@@ -320,7 +329,7 @@ void menuConfirm() {
       characterInvalidate();
       break;
     case 4: dataSetDemo(!dataDemo()); break;
-    case 5: menuOpen = false; characterInvalidate(); break;
+    case 5: menuOpen = false; renderInvalidate(); break;
   }
 }
 
@@ -1009,9 +1018,9 @@ void loop() {
 
     if (tp.wasHold() && !swallowTouch && !inPrompt) {
       beep(800, 60);
-      if (resetOpen) resetOpen = false;
-      else if (settingsOpen) { settingsOpen = false; characterInvalidate(); }
-      else { menuOpen = !menuOpen; menuSel = 0; if (!menuOpen) characterInvalidate(); }
+      if (resetOpen) { resetOpen = false; renderInvalidate(); }
+      else if (settingsOpen) { settingsOpen = false; renderInvalidate(); }
+      else { menuOpen = !menuOpen; menuSel = 0; if (!menuOpen) renderInvalidate(); }
     } else if (tp.wasClicked() && !swallowTouch) {
       int ty = tp.y;
       if (inPrompt) {
@@ -1039,12 +1048,12 @@ void loop() {
   if (M5.BtnA.pressedFor(600) && !btnALong && !swallowBtnA) {
     btnALong = true;
     beep(800, 60);
-    if (resetOpen) { resetOpen = false; }
-    else if (settingsOpen) { settingsOpen = false; characterInvalidate(); }
+    if (resetOpen) { resetOpen = false; renderInvalidate(); }
+    else if (settingsOpen) { settingsOpen = false; renderInvalidate(); }
     else {
       menuOpen = !menuOpen;
       menuSel = 0;
-      if (!menuOpen) characterInvalidate();
+      if (!menuOpen) renderInvalidate();
     }
     Serial.println(menuOpen ? "menu open" : "menu close");
   }
