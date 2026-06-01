@@ -126,7 +126,8 @@ static void gifDrawCb(GIFDRAW* d) {
   if (y < 0 || y >= spr.height()) return;
   int x0 = gifX + d->iX;
   int w  = d->iWidth;
-  if (w > 256) w = 256;
+  // The sprite-bounds clamp below is the real cap; an older 256px clamp
+  // here was a holdover from 96px-wide art and cropped 300px packs.
   if (x0 < 0) { src -= x0; w += x0; x0 = 0; }
   if (x0 + w > spr.width()) w = spr.width() - x0;
   if (w <= 0) return;
