@@ -310,14 +310,14 @@ void characterSetState(uint8_t s) {
   }
 }
 
-void characterTick() {
-  if (!loaded) return;
+bool characterTick() {
+  if (!loaded) return false;
 
   if (textMode) {
     TextState& ts = textStates[curState];
-    if (ts.nFrames == 0) return;
+    if (ts.nFrames == 0) return false;
     uint32_t now = millis();
-    if (now < textNext) return;
+    if (now < textNext) return false;
     textNext = now + ts.delayMs;
 
     // Clear a band around the text, not the whole sprite — keeps overlays
@@ -334,22 +334,24 @@ void characterTick() {
     spr.print(line);
 
     textFrame = (textFrame + 1) % ts.nFrames;
-    return;
+    return true;
   }
 
   uint32_t now = millis();
 
   if (!gifOpen) {
     // Between animations in a rotation: hold the last frame, then open
-    // the next gif when the pause elapses.
+    // the next gif when the pause elapses. characterSetState() fillSprite's
+    // when it opens, which counts as painting for the caller.
     if (animPauseUntil && now >= animPauseUntil) {
       animPauseUntil = 0;
       uint8_t s = curState; curState = 0xFF;
       characterSetState(s);
+      return true;
     }
-    return;
+    return false;
   }
-  if (now < nextFrameAt) return;
+  if (now < nextFrameAt) return false;
 
   int delayMs = 0;
   if (!gif.playFrame(false, &delayMs)) {
@@ -362,7 +364,7 @@ void characterTick() {
     if (stateCount[curState] == 1) {
       gif.close();
       gifOpen = false;
-      return;
+      return false;
     }
     // Multi-variant: loop the same GIF until the dwell window elapses, then
     // rotate. Short bufo idles (~0.5s/loop) get ~10 plays instead of one
@@ -370,12 +372,13 @@ void characterTick() {
     if (now - variantStartedMs < VARIANT_DWELL_MS) {
       gif.reset();
       nextFrameAt = now;
-      return;
+      return false;
     }
     gif.close(); gifOpen = false;
     stateRot[curState] = (stateRot[curState] + 1) % stateCount[curState];
     animPauseUntil = now + ANIM_PAUSE_MS;
-    return;
+    return false;
   }
   nextFrameAt = now + (delayMs > 0 ? delayMs : 100);
+  return true;
 }

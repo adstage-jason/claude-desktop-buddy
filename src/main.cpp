@@ -1108,10 +1108,18 @@ void loop() {
                && tama.sessionsRunning == 0 && tama.sessionsWaiting == 0
                && dataRtcValid();
 
-  static bool wasClocking = false;
+  static bool    wasClocking      = false;
+  static uint8_t lastClockSec     = 0xFF;
+  static bool    forceClockRedraw = false;
   if (clocking != wasClocking) {
+    // Leaving the watch face: the clock overlay bands sit outside the GIF
+    // bbox (and aren't repainted by characterInvalidate alone), so clear the
+    // whole sprite before the pet repaints. Entering: same wipe gives the
+    // watch face a clean canvas.
+    spr.fillSprite(characterPalette().bg);
     characterInvalidate();
     if (buddyMode) buddyInvalidate();
+    forceClockRedraw = true;
     wasClocking = clocking;
   }
   if (clocking) {
@@ -1134,14 +1142,16 @@ void loop() {
   if (pk && !lastPasskey) { wake(); beep(1800, 60); }
   lastPasskey = pk;
 
+  bool petPainted = false;
   if (napping || screenOff) {
     // skip sprite render — face-down or powered off
   } else if (buddyMode) {
-    buddyTick(activeState);
+    petPainted = buddyTick(activeState);
   } else if (characterLoaded()) {
     characterSetState(activeState);
-    characterTick();
+    petPainted = characterTick();
   } else {
+    petPainted = true;   // the placeholder fills the sprite
     const Palette& p = characterPalette();
     spr.fillSprite(p.bg);
     spr.setTextDatum(MC_DATUM);
@@ -1166,7 +1176,18 @@ void loop() {
   if (!napping && !screenOff) {
     if (blePasskey()) drawPasskey();
     else if (tama.promptId[0]) drawApproval();
-    else if (clocking) drawClock();
+    else if (clocking) {
+      // Skip the heavy fillRect + big-text + fillArc on frames where nothing
+      // visible changed AND the pet didn't paint (which would otherwise leave
+      // the bands wiped). drawClock running every frame at ~30fps was real
+      // PSRAM-bandwidth + CPU waste.
+      bool secChanged = (_clkTm.seconds != lastClockSec);
+      if (petPainted || secChanged || forceClockRedraw) {
+        drawClock();
+        lastClockSec     = _clkTm.seconds;
+        forceClockRedraw = false;
+      }
+    }
     else if (displayMode == DISP_INFO) drawInfo();
     else if (displayMode == DISP_PET) drawPet();
     else if (settings().hud) drawHUD();

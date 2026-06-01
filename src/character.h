@@ -15,8 +15,10 @@ bool characterLoaded();
 void characterSetState(uint8_t state);
 
 // Advances timing; if it's time for the next frame, decodes it into the
-// sprite. Call every loop iteration. Does nothing if not loaded.
-void characterTick();
+// sprite. Call every loop iteration. Does nothing if not loaded. Returns true
+// when this call actually painted into the sprite, so overlays drawn on top
+// (the watch face) know they need to repaint.
+bool characterTick();
 void characterInvalidate();
 void characterClose();   // close GIF + clear loaded flag; FS stays mounted   // full clear + reopen current — call when an overlay closes
 

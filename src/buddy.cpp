@@ -157,7 +157,7 @@ void buddySetPeek(bool peek) {
 }
 
 
-void buddyTick(uint8_t personaState) {
+bool buddyTick(uint8_t personaState) {
   uint32_t now = millis();
   bool ticked = false;
   if ((int32_t)(now - nextTickAt) >= 0) {
@@ -169,7 +169,7 @@ void buddyTick(uint8_t personaState) {
   if (personaState >= 7) personaState = B_IDLE;
   if (!ticked && personaState == lastDrawnState
               && currentSpeciesIdx == lastDrawnSpecies) {
-    return;
+    return false;
   }
   lastDrawnState = personaState;
   lastDrawnSpecies = currentSpeciesIdx;
@@ -180,4 +180,5 @@ void buddyTick(uint8_t personaState) {
 
   const Species* sp = SPECIES_TABLE[currentSpeciesIdx];
   if (sp->states[personaState]) sp->states[personaState](tickCount);
+  return true;
 }
