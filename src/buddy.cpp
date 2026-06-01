@@ -104,13 +104,15 @@ static uint32_t tickCount  = 0;
 static uint32_t nextTickAt = 0;
 static const uint32_t TICK_MS = 200;
 
-#include "stats.h"
+// stats.h is intentionally NOT included here. It defines file-static NVS
+// state and is meant to live in exactly one translation unit (main.cpp);
+// pulling it in here would give buddy.cpp its own separate copies of
+// _settings / _prefs / etc. main.cpp owns species persistence and calls
+// buddySetSpeciesIdx() / reads buddySpeciesIdx() across save points.
 
 void buddyInit() {
   tickCount = 0;
   nextTickAt = 0;
-  uint8_t saved = speciesIdxLoad();
-  if (saved < N_SPECIES) currentSpeciesIdx = saved;
 }
 
 void buddySetSpeciesIdx(uint8_t idx) {
@@ -136,7 +138,6 @@ uint8_t buddySpeciesIdx() { return currentSpeciesIdx; }
 
 void buddyNextSpecies() {
   currentSpeciesIdx = (currentSpeciesIdx + 1) % N_SPECIES;
-  speciesIdxSave(currentSpeciesIdx);
 }
 
 // Only redraw when tickCount actually changes — animations run at TICK_MS

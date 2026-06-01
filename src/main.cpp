@@ -86,6 +86,7 @@ static void nextPet() {
     speciesIdxSave(SPECIES_GIF);
   } else {                                   // species i → species i+1
     buddyNextSpecies();
+    speciesIdxSave(buddySpeciesIdx());
   }
   characterInvalidate();
   if (buddyMode) buddyInvalidate();
@@ -808,10 +809,10 @@ static void drawPetHowTo(const Palette& p) {
   ln(p.textDim, " refills to full"); gap();
 
   ln(p.textDim, "idle 30s = off");
-  ln(p.textDim, "any button = wake"); gap();
+  ln(p.textDim, "tap or button = wake"); gap();
 
-  ln(p.textDim, "A: screens  B: page");
-  ln(p.textDim, "hold A: menu");
+  ln(p.textDim, "tap: screen / page");
+  ln(p.textDim, "hold: menu");
 }
 
 void drawPet() {
@@ -900,9 +901,11 @@ void setup() {
   characterInit(nullptr);  // scan /characters/ for whatever is installed
   gifAvailable = characterLoaded();
   // species NVS: 0..N-1 = ASCII species, 0xFF = use GIF (also the default,
-  // so a fresh install lands on the GIF). With no GIF installed, 0xFF falls
-  // through to buddyInit()'s clamped default.
-  buddyMode = !(gifAvailable && speciesIdxLoad() == SPECIES_GIF);
+  // so a fresh install lands on the GIF). buddy.cpp doesn't read NVS itself
+  // (stats.h is a single-TU header); apply the loaded index here.
+  uint8_t savedSpecies = speciesIdxLoad();
+  if (savedSpecies != SPECIES_GIF) buddySetSpeciesIdx(savedSpecies);
+  buddyMode = !(gifAvailable && savedSpecies == SPECIES_GIF);
   applyDisplayMode();
 
   {

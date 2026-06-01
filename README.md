@@ -86,7 +86,7 @@ The touchscreen is the primary input; the two buttons mirror it.
 | **Face-down**         | nap (energy refills) |             |             |                                   |
 
 The screen auto-powers-off after 30s of no interaction (kept on while an
-approval prompt is up, or while showing the watch face on external power).
+approval prompt is up, or whenever the device is on external power).
 Any touch or button press wakes it.
 
 ## ASCII pets
