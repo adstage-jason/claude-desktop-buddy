@@ -175,7 +175,7 @@ static void applySetting(uint8_t idx) {
       s.bt = !s.bt;
       break;
     case 3: s.wifi = !s.wifi; break;   // stored only — no WiFi stack linked
-    case 4: s.led = !s.led; break;     // haptics (attention buzz)
+    case 4: s.haptics = !s.haptics; break;   // attention buzz on the motor
     case 5: s.hud = !s.hud; break;     // transcript strip
     case 6: nextPet(); return;
     case 7: resetOpen = true; resetSel = 0; resetConfirmIdx = 0xFF; return;
@@ -280,7 +280,7 @@ static void drawSettings() {
   const Palette& p = characterPalette();
   spr.fillSprite(p.bg);
   Settings& s = settings();
-  bool vals[] = { s.sound, s.bt, s.wifi, s.led, s.hud };
+  bool vals[] = { s.sound, s.bt, s.wifi, s.haptics, s.hud };
   listTitle(p, "settings", SETTINGS_N, p.body);
   char v[12];
   for (int i = 0; i < SETTINGS_N; i++) {
@@ -465,8 +465,8 @@ void drawPasskey() {
 
 void drawInfo() {
   const Palette& p = characterPalette();
-  const int TOP = 176;   // below the peek pet (top strip)
-  spr.fillRect(0, 168, W, H - 168, p.bg);
+  const int TOP = 176;   // below the peek pet (top strip ends at y=170)
+  spr.fillRect(0, 172, W, H - 172, p.bg);
   spr.setTextSize(1);
   int y = TOP;
   // Centered text column reads better on a round screen than a left margin
@@ -937,8 +937,8 @@ void loop() {
   if ((int32_t)(now - oneShotUntil) >= 0) activeState = baseState;
 
   // Haptics: buzz on attention (the StopWatch has no discrete LED), otherwise
-  // motor off. settings().led gates the attention haptic.
-  if (activeState == P_ATTENTION && settings().led) {
+  // motor off. settings().haptics gates the attention buzz.
+  if (activeState == P_ATTENTION && settings().haptics) {
     M5.Power.setVibration((now / 400) % 2 ? 160 : 0);
   } else {
     M5.Power.setVibration(0);

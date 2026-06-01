@@ -34,9 +34,10 @@ const uint16_t BUDDY_BLUE   = 0x041F;
 // ──────────────── shared rendering helpers ────────────────
 // All species draw through this sprite pointer.
 static LovyanGFX* _tgt = &spr;
-// 2× on home screen, 1× in peek (PET/INFO) and landscape clock. Species
-// art is space-padded to a fixed width for alignment at 1×; at 2× we trim
-// and re-center per line so the padding doesn't push ink off-screen.
+// 5× on the home screen, 2× in peek (PET/INFO pages). Species art is
+// space-padded to a fixed width for alignment at the smaller scale; the
+// helpers trim trailing/leading spaces and re-center per line when scaling
+// up, so the padding doesn't push ink off-screen.
 static uint8_t _scale = 1;
 
 void buddyPrintLine(const char* line, int yPx, uint16_t color, int xOff) {

@@ -17,7 +17,8 @@ wakes when sessions start, gets visibly impatient when an approval prompt is
 waiting, and lets you approve or deny right from the device.
 
 <p align="center">
-  <img src="docs/device.jpg" alt="M5StickC Plus running the buddy firmware" width="500">
+  <img src="docs/device.jpg" alt="The original M5StickC Plus build of the buddy firmware" width="500">
+  <br><sub>Photo of the original M5StickC Plus build. The current firmware targets the M5Stack StopWatch — see <strong>Hardware</strong> below.</sub>
 </p>
 
 ## Hardware

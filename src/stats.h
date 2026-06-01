@@ -180,7 +180,7 @@ struct Settings {
   bool sound;
   bool bt;
   bool wifi;     // placeholder — no WiFi stack linked yet, just stores the pref
-  bool led;      // haptics: attention buzz on the vibration motor
+  bool haptics;  // attention buzz on the vibration motor (NVS key: s_led)
   bool hud;      // transcript strip on the home screen
 };
 
@@ -191,7 +191,7 @@ inline void settingsLoad() {
   _settings.sound = _prefs.getBool("s_snd", true);
   _settings.bt    = _prefs.getBool("s_bt",  true);
   _settings.wifi  = _prefs.getBool("s_wifi",false);
-  _settings.led   = _prefs.getBool("s_led", true);
+  _settings.haptics = _prefs.getBool("s_led", true);
   _settings.hud   = _prefs.getBool("s_hud", true);
   _prefs.end();
 }
@@ -201,7 +201,7 @@ inline void settingsSave() {
   _prefs.putBool("s_snd", _settings.sound);
   _prefs.putBool("s_bt",  _settings.bt);
   _prefs.putBool("s_wifi",_settings.wifi);
-  _prefs.putBool("s_led", _settings.led);
+  _prefs.putBool("s_led", _settings.haptics);
   _prefs.putBool("s_hud", _settings.hud);
   _prefs.end();
 }
