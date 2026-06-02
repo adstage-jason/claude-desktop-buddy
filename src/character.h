@@ -15,8 +15,10 @@ bool characterLoaded();
 void characterSetState(uint8_t state);
 
 // Advances timing; if it's time for the next frame, decodes it into the
-// sprite. Call every loop iteration. Does nothing if not loaded.
-void characterTick();
+// sprite. Call every loop iteration. Does nothing if not loaded. Returns true
+// when this call actually painted into the sprite, so overlays drawn on top
+// (the watch face) know they need to repaint.
+bool characterTick();
 void characterInvalidate();
 void characterClose();   // close GIF + clear loaded flag; FS stays mounted   // full clear + reopen current — call when an overlay closes
 
@@ -24,7 +26,5 @@ void characterClose();   // close GIF + clear loaded flag; FS stays mounted   //
 // header strip; off renders full-size centered in the upper home area.
 // Adaptive to actual canvas height — no padding required in source art.
 void characterSetPeek(bool peek);
-class TFT_eSPI;
-void characterRenderTo(TFT_eSPI* tgt, int cx, int cy);
 
 const Palette& characterPalette();

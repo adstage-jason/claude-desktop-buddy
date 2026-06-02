@@ -6,10 +6,11 @@
 // the PersonaState enum order: sleep, idle, busy, attention, celebrate,
 // dizzy, heart.
 void buddyInit();
-void buddyTick(uint8_t personaState);
+// Returns true when this call actually painted into the sprite; false when it
+// was gated by the tick throttle / no-change check. Callers (e.g. the watch
+// face) can use this to know when overlays they layered on top need redrawing.
+bool buddyTick(uint8_t personaState);
 void buddyInvalidate();
-class TFT_eSPI;
-void buddyRenderTo(TFT_eSPI* tgt, uint8_t personaState);
 void buddySetSpecies(const char* name);
 void buddySetSpeciesIdx(uint8_t idx);
 void buddyNextSpecies();

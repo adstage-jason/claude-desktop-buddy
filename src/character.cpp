@@ -1,10 +1,10 @@
 #include "character.h"
-#include <M5StickCPlus.h>
+#include <M5Unified.h>
 #include <LittleFS.h>
 #include <AnimatedGIF.h>
 #include <ArduinoJson.h>
 
-extern TFT_eSprite spr;
+extern M5Canvas spr;
 
 static const char* STATE_NAMES[] = {
   "sleep", "idle", "busy", "attention", "celebrate", "dizzy", "heart"
@@ -37,21 +37,19 @@ static uint8_t curState = 0xFF;
 static AnimatedGIF gif;
 static File        gifFile;
 static int         gifX = 0, gifY = 0, gifW = 0, gifH = 0;
-// Peek mode pins the GIF bottom to the info-panel top (y=70) so the pet
-// sits on the panel edge regardless of canvas height. Home mode centers
-// in the upper 140px. No padding assumed in the source art.
-static const int   PEEK_TOP = 70;
+// Peek mode (INFO/PET pages) shrinks the GIF into a top strip so panel text
+// has room below; home mode centers it on the full round screen. No padding
+// assumed in the source art.
+static const int   PEEK_TOP = 170;
 static bool        peekMode = false;
-// Draw target — defaults to the sprite; characterRenderTo() retargets to
-// M5.Lcd for the landscape clock (both inherit TFT_eSPI).
-static TFT_eSPI*   _tgt = &spr;
-// Peek mode renders at half scale (2:1 nearest-neighbor in gifDrawCb) so
-// the whole pet fits the 70px window instead of cropping the top.
+static LovyanGFX*  _tgt = &spr;
+// Peek mode renders at half scale (2:1 nearest-neighbor in gifDrawCb) so the
+// pet fits the strip instead of cropping.
 static void gifPlace() {
   int outW = peekMode ? gifW / 2 : gifW;
   int outH = peekMode ? gifH / 2 : gifH;
   gifX = (spr.width() - outW) / 2;
-  gifY = peekMode ? (PEEK_TOP - outH) / 2 : (140 - outH) / 2;
+  gifY = peekMode ? (PEEK_TOP - outH) / 2 : (spr.height() - outH) / 2;
 }
 static uint32_t    nextFrameAt = 0;
 static uint32_t    animPauseUntil = 0;
@@ -128,7 +126,8 @@ static void gifDrawCb(GIFDRAW* d) {
   if (y < 0 || y >= spr.height()) return;
   int x0 = gifX + d->iX;
   int w  = d->iWidth;
-  if (w > 256) w = 256;
+  // The sprite-bounds clamp below is the real cap; an older 256px clamp
+  // here was a holdover from 96px-wide art and cropped 300px packs.
   if (x0 < 0) { src -= x0; w += x0; x0 = 0; }
   if (x0 + w > spr.width()) w = spr.width() - x0;
   if (w <= 0) return;
@@ -247,24 +246,6 @@ bool characterInit(const char* name) {
 bool characterLoaded() { return loaded; }
 const Palette& characterPalette() { return pal; }
 
-// One-shot half-scale render to an arbitrary surface (M5.Lcd for the
-// landscape clock). Caller owns clearing. Advances frame timing so
-// animation runs even when characterTick() is bypassed.
-void characterRenderTo(TFT_eSPI* tgt, int cx, int cy) {
-  if (!gifOpen) return;   // caller opens via characterSetState(activeState)
-  TFT_eSPI* prevT = _tgt; bool prevP = peekMode; int px = gifX, py = gifY;
-  _tgt = tgt; peekMode = true;
-  gifX = cx - gifW / 4;
-  gifY = cy - gifH / 4;
-  uint32_t now = millis();
-  if (now >= nextFrameAt) {
-    int delayMs = 0;
-    if (!gif.playFrame(false, &delayMs)) { gif.reset(); gif.playFrame(false, &delayMs); }
-    nextFrameAt = now + (delayMs > 0 ? delayMs : 100);
-  }
-  _tgt = prevT; peekMode = prevP; gifX = px; gifY = py;
-}
-
 void characterSetPeek(bool peek) {
   if (peekMode == peek) return;
   peekMode = peek;
@@ -330,14 +311,14 @@ void characterSetState(uint8_t s) {
   }
 }
 
-void characterTick() {
-  if (!loaded) return;
+bool characterTick() {
+  if (!loaded) return false;
 
   if (textMode) {
     TextState& ts = textStates[curState];
-    if (ts.nFrames == 0) return;
+    if (ts.nFrames == 0) return false;
     uint32_t now = millis();
-    if (now < textNext) return;
+    if (now < textNext) return false;
     textNext = now + ts.delayMs;
 
     // Clear a band around the text, not the whole sprite — keeps overlays
@@ -354,22 +335,24 @@ void characterTick() {
     spr.print(line);
 
     textFrame = (textFrame + 1) % ts.nFrames;
-    return;
+    return true;
   }
 
   uint32_t now = millis();
 
   if (!gifOpen) {
     // Between animations in a rotation: hold the last frame, then open
-    // the next gif when the pause elapses.
+    // the next gif when the pause elapses. characterSetState() fillSprite's
+    // when it opens, which counts as painting for the caller.
     if (animPauseUntil && now >= animPauseUntil) {
       animPauseUntil = 0;
       uint8_t s = curState; curState = 0xFF;
       characterSetState(s);
+      return true;
     }
-    return;
+    return false;
   }
-  if (now < nextFrameAt) return;
+  if (now < nextFrameAt) return false;
 
   int delayMs = 0;
   if (!gif.playFrame(false, &delayMs)) {
@@ -382,7 +365,7 @@ void characterTick() {
     if (stateCount[curState] == 1) {
       gif.close();
       gifOpen = false;
-      return;
+      return false;
     }
     // Multi-variant: loop the same GIF until the dwell window elapses, then
     // rotate. Short bufo idles (~0.5s/loop) get ~10 plays instead of one
@@ -390,12 +373,13 @@ void characterTick() {
     if (now - variantStartedMs < VARIANT_DWELL_MS) {
       gif.reset();
       nextFrameAt = now;
-      return;
+      return false;
     }
     gif.close(); gifOpen = false;
     stateRot[curState] = (stateRot[curState] + 1) % stateCount[curState];
     animPauseUntil = now + ANIM_PAUSE_MS;
-    return;
+    return false;
   }
   nextFrameAt = now + (delayMs > 0 ? delayMs : 100);
+  return true;
 }

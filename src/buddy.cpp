@@ -1,17 +1,20 @@
 #include "buddy.h"
 #include "buddy_common.h"
-#include <M5StickCPlus.h>
+#include <M5Unified.h>
 #include <string.h>
 
-extern TFT_eSprite spr;
+extern M5Canvas spr;
 
 // Mirrors PersonaState in main.cpp
 enum { B_SLEEP, B_IDLE, B_BUSY, B_ATTENTION, B_CELEBRATE, B_DIZZY, B_HEART };
 
 // ──────────────── shared geometry ────────────────
-const int BUDDY_X_CENTER = 67;
-const int BUDDY_CANVAS_W = 135;
-const int BUDDY_Y_BASE   = 30;
+// Centered on the 466x466 round screen. Species pass 1x coords relative to
+// these and the render helpers scale + recenter, so the 18 species files
+// stay geometry-agnostic.
+const int BUDDY_X_CENTER = 233;
+const int BUDDY_CANVAS_W = 466;
+const int BUDDY_Y_BASE   = 42;
 const int BUDDY_Y_OVERLAY = 6;
 const int BUDDY_CHAR_W   = 6;
 const int BUDDY_CHAR_H   = 8;
@@ -29,14 +32,12 @@ const uint16_t BUDDY_RED    = 0xF800;
 const uint16_t BUDDY_BLUE   = 0x041F;
 
 // ──────────────── shared rendering helpers ────────────────
-// Render target indirection: defaults to the sprite, but can retarget to
-// M5.Lcd for landscape clock mode (both inherit TFT_eSPI). Coords stay
-// fixed — species hardcode BUDDY_X_CENTER/BUDDY_Y_OVERLAY in their
-// particle calls, so retargeting position would only move the body.
-static TFT_eSPI* _tgt = &spr;
-// 2× on home screen, 1× in peek (PET/INFO) and landscape clock. Species
-// art is space-padded to a fixed width for alignment at 1×; at 2× we trim
-// and re-center per line so the padding doesn't push ink off-screen.
+// All species draw through this sprite pointer.
+static LovyanGFX* _tgt = &spr;
+// 5× on the home screen, 2× in peek (PET/INFO pages). Species art is
+// space-padded to a fixed width for alignment at the smaller scale; the
+// helpers trim trailing/leading spaces and re-center per line when scaling
+// up, so the padding doesn't push ink off-screen.
 static uint8_t _scale = 1;
 
 void buddyPrintLine(const char* line, int yPx, uint16_t color, int xOff) {
@@ -103,13 +104,15 @@ static uint32_t tickCount  = 0;
 static uint32_t nextTickAt = 0;
 static const uint32_t TICK_MS = 200;
 
-#include "stats.h"
+// stats.h is intentionally NOT included here. It defines file-static NVS
+// state and is meant to live in exactly one translation unit (main.cpp);
+// pulling it in here would give buddy.cpp its own separate copies of
+// _settings / _prefs / etc. main.cpp owns species persistence and calls
+// buddySetSpeciesIdx() / reads buddySpeciesIdx() across save points.
 
 void buddyInit() {
   tickCount = 0;
   nextTickAt = 0;
-  uint8_t saved = speciesIdxLoad();
-  if (saved < N_SPECIES) currentSpeciesIdx = saved;
 }
 
 void buddySetSpeciesIdx(uint8_t idx) {
@@ -135,7 +138,6 @@ uint8_t buddySpeciesIdx() { return currentSpeciesIdx; }
 
 void buddyNextSpecies() {
   currentSpeciesIdx = (currentSpeciesIdx + 1) % N_SPECIES;
-  speciesIdxSave(currentSpeciesIdx);
 }
 
 // Only redraw when tickCount actually changes — animations run at TICK_MS
@@ -146,31 +148,17 @@ static uint8_t lastDrawnState = 0xFF;
 static uint8_t lastDrawnSpecies = 0xFF;
 void buddyInvalidate() { lastDrawnState = 0xFF; }
 
+// Home screen renders the pet big (5x); peek (INFO/PET pages) shrinks it to
+// a smaller header so the panel text has room.
 void buddySetPeek(bool peek) {
-  uint8_t s = peek ? 1 : 2;
+  uint8_t s = peek ? 2 : 5;
   if (s == _scale) return;
   _scale = s;
   buddyInvalidate();
 }
 
-// One-shot render to an arbitrary TFT_eSPI surface (M5.Lcd for landscape
-// clock). Bypasses tick gating and the sprite fillRect — caller owns
-// clearing. Advances the frame counter so animation runs even when
-// buddyTick is bypassed.
-// Landscape clock callsite — always 1×.
-void buddyRenderTo(TFT_eSPI* tgt, uint8_t personaState) {
-  uint8_t prevS = _scale; _scale = 1;
-  if (personaState >= 7) personaState = B_IDLE;
-  uint32_t now = millis();
-  if ((int32_t)(now - nextTickAt) >= 0) { nextTickAt = now + TICK_MS; tickCount++; }
-  TFT_eSPI* prev = _tgt;
-  _tgt = tgt;
-  const Species* sp = SPECIES_TABLE[currentSpeciesIdx];
-  if (sp->states[personaState]) sp->states[personaState](tickCount);
-  _tgt = prev; _scale = prevS;
-}
 
-void buddyTick(uint8_t personaState) {
+bool buddyTick(uint8_t personaState) {
   uint32_t now = millis();
   bool ticked = false;
   if ((int32_t)(now - nextTickAt) >= 0) {
@@ -182,7 +170,7 @@ void buddyTick(uint8_t personaState) {
   if (personaState >= 7) personaState = B_IDLE;
   if (!ticked && personaState == lastDrawnState
               && currentSpeciesIdx == lastDrawnSpecies) {
-    return;
+    return false;
   }
   lastDrawnState = personaState;
   lastDrawnSpecies = currentSpeciesIdx;
@@ -193,4 +181,5 @@ void buddyTick(uint8_t personaState) {
 
   const Species* sp = SPECIES_TABLE[currentSpeciesIdx];
   if (sp->states[personaState]) sp->states[personaState](tickCount);
+  return true;
 }
